@@ -1,0 +1,15 @@
+{
+  "schema": "besuchsbericht/1",
+  "fields": [
+    {"id":"kunde", "label":"Kunde", "required":true, "question":"Bei welchem Kunden warst du und worum ging es bei dem Besuch?", "hint":"Nur Firmenname oder besuchte Organisation bzw. Person."},
+    {"id":"besuchsdatum", "label":"Besuchsdatum", "required":true, "question":"Wann hat der Besuch stattgefunden?", "hint":"Besuchsdatum, nicht die Frist. Wenn eindeutig, TT.MM.JJJJ. Relative Tage anhand des heutigen Datums auflösen."},
+    {"id":"ansprechpartner", "label":"Gesprächspartner", "required":true, "question":"Mit wem hast du gesprochen?", "hint":"Alle Gesprächspartner auf Kundenseite, ggf. mit Funktion."},
+    {"id":"anlass", "label":"Besuchsanlass", "required":true, "question":"Was war der Anlass für den Besuch?", "hint":"Grund oder Ziel des Besuchs."},
+    {"id":"ergebnis", "label":"Ergebnis", "required":true, "question":"Was kam bei dem Gespräch heraus?", "hint":"Ergebnisse, Entscheidungen oder offene Punkte, auch wenn keine Einigung erzielt wurde."},
+    {"id":"naechste_schritte", "label":"Nächste Schritte", "required":true, "question":"Was passiert als Nächstes? Falls nichts geplant ist, sag das einfach.", "hint":"Alle konkreten Aufgaben mit Zuständigkeiten und Fristen, soweit genannt. Explizit keine Aufgaben ist gültig."},
+    {"id":"ort", "label":"Besuchsort", "required":false, "question":"Wo fand der Besuch statt?", "hint":"Ort oder Format des Besuchs, etwa Videokonferenz."},
+    {"id":"themen", "label":"Gesprächsnotizen", "required":false, "question":"Welche weiteren Themen oder Wünsche möchtest du festhalten?", "hint":"Weitere Gesprächsinhalte, Kundenwünsche, Details."},
+    {"id":"verantwortlich", "label":"Verantwortlich", "required":false, "question":"Wer übernimmt die nächsten Schritte?", "hint":"Nur ausdrücklich genannte Zuständige und zugehörige Aufgabe, ich bleibt ich."},
+    {"id":"frist", "label":"Frist", "required":false, "question":"Bis wann soll das erledigt sein?", "hint":"Termin für die jeweilige Aufgabe, nicht das Besuchsdatum."}
+  ]
+}

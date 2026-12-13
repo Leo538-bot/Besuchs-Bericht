@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Besuchsbericht · Gespräch</title>
+<link rel="icon" href="data:,">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 0v6h6M8 12h8m-8 4h6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8a6 6 0 0 1 0 8m4-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m15 6 3-3a2 2 0 0 1 3 3l-3 3m-3-3L4 17l-1 4 4-1L18 9z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3zM8 9h7m-7 4h4"/></symbol>
+</svg>
+<header><nav>
+<div class="brand"><span><svg><use href="#wave"/></svg></span>Besuchsbericht</div>
+<label class="theme" title="Farbschema wählen">
+<svg viewBox="0 0 24 24" aria-hidden="true"><g class="auto"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></g>
+<path class="night" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>
+<g class="day"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+<select id="theme" aria-label="Farbschema"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+</label>
+<button id="services" aria-label="Lokale KI" class="plain"><svg><use href="#lock"/></svg>Lokale KI</button>
+<button id="reset" aria-label="Neuer Bericht"><svg><use href="#plus"/></svg>Neuer Bericht</button>
+</nav></header>
+<main>
+<section class="talk">
+<div class="heading"><h2><svg><use href="#chat"/></svg>Gespräch</h2>
+<button class="plain toggle" id="voice" aria-pressed="false"><svg><use href="#speaker"/></svg>Vorlesen<i></i></button></div>
+<div id="log" role="log" aria-live="polite">
+<div id="intro">
+<svg class="signal" viewBox="0 0 260 78" aria-hidden="true"></svg>
+<h1 id="first">Einen Moment …</h1>
+<p>Erzähl frei von deinem Besuch. Ich ordne die Angaben zu und frage nach, was noch fehlt.</p>
+</div>
+</div>
+<div class="bar"><button class="plain" id="undo">↶ Rückgängig</button>
+<span id="status" role="status"></span>
+<button class="plain" id="skip">Später beantworten <svg><use href="#arrow"/></svg></button></div>
+<p id="error" role="alert" hidden></p>
+<div class="composer">
+<textarea id="answer" rows="2" placeholder="Antwort eingeben oder aufnehmen …" aria-label="Deine Antwort" maxlength="6000" spellcheck="false" autocomplete="off"></textarea>
+<div class="line"><button class="primary" id="record"><svg><use href="#mic"/></svg><span>Aufnehmen</span></button>
+<button id="discard" class="plain" hidden>Verwerfen</button>
+<button id="submit" class="primary" title="Senden (Enter)" aria-label="Senden" disabled><svg><use href="#send"/></svg></button></div>
+</div>
+</section>
+<section class="report">
+<div class="heading"><h2><svg><use href="#doc"/></svg>Berichtsentwurf</h2><span id="completion"></span></div>
+<progress id="progress" aria-label="Ausgefüllte Pflichtfelder" max="6" value="0"></progress>
+<div class="fields">
+<div class="kicker">Pflichtfelder</div><div id="required"></div>
+<details id="extras"><summary>Weitere Angaben <span id="count"></span></summary><div id="optional"></div></details>
+</div>
+<button id="review" class="primary" disabled>Bericht prüfen <svg><use href="#arrow"/></svg></button>
+</section>
+</main>
+<footer><svg><use href="#lock"/></svg>Nur lokale Verarbeitung · Entwurf bleibt bis zum Schließen oder Neuladen im Tab.</footer>
+<dialog id="editor" aria-labelledby="fieldname"><h2 id="fieldname"></h2>
+<p id="prompt"></p><textarea id="entry" rows="4" maxlength="2400" aria-labelledby="fieldname" spellcheck="false"></textarea>
+<div class="actions"><button data-close>Abbrechen</button><button id="save" class="primary">Übernehmen</button></div></dialog>
+<dialog id="preview"><h2>Bericht prüfen</h2><p>Bitte prüfe besonders Namen, Termine und Vereinbarungen. Nur die Berichtsfelder werden exportiert.</p>
+<dl id="content"></dl><div class="actions" id="formats"><button data-close>Zurück</button></div></dialog>
+<dialog id="info"><h2>Lokale Dienste</h2><p>Konfigurierte Adressen, kein Verbindungstest. Adressen vor dem Start über die Docker-Konfiguration oder „Einrichten“ ändern.</p><dl id="addresses"></dl>
+<p>Aufnehmen startet das Mikrofon. Stopp sendet die Aufnahme an Whisper und den erkannten Text mit dem Entwurf an llama.cpp. „Vorlesen“ spricht die aktuelle und die folgenden Fragen über Kokoro.</p>
+<div class="actions"><button data-close>Schließen</button></div></dialog>
+<dialog id="new"><h2>Neuen Bericht beginnen?</h2><p>Der aktuelle Entwurf und das Gespräch werden verworfen. Bereits heruntergeladene Dateien bleiben erhalten.</p><div class="actions"><button data-close>Abbrechen</button><button class="primary" id="clear">Neu beginnen</button></div></dialog>
+</body></html>

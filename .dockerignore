@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!app.py
+!verbindungstest.py
+!config.json
+!felder.json
+!bericht/
+!bericht/*.py
+!web/
+!web/*.html
+!web/*.css
+!web/*.js
+**/__pycache__/
+**/*.pyc
+**/*.docx
+**/*.dotx

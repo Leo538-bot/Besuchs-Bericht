@@ -1,0 +1,91 @@
+# Linux: Hostnetz für die bereits auf 127.0.0.1 veröffentlichten Dienste.
+# "bericht" lauscht IMMER nur auf Loopback. Keine direkte LAN-Freigabe.
+services:
+  bericht:
+    image: besuchsbericht:0.2.0
+    build: .
+    pull_policy: never
+    platform: linux/amd64
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    environment:
+      TZ: "${TZ:-Europe/Berlin}"
+      REPORT_PORT: "${REPORT_PORT:-8765}"
+      REPORT_HTTPS_ORIGIN: "${REPORT_HTTPS_ORIGIN:-}"
+      LLM_MODEL: "${LLM_MODEL:-qwen3-8b}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-http://127.0.0.1:8080/v1}"
+      STT_BASE_URL: "${STT_BASE_URL:-http://127.0.0.1:9000}"
+      TTS_BASE_URL: "${TTS_BASE_URL:-http://127.0.0.1:8000}"
+      TTS_SPEED: "${TTS_SPEED:-1.0}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client,os;c=http.client.HTTPConnection('127.0.0.1',int(os.environ['REPORT_PORT']),timeout=3);c.request('GET','/health');assert c.getresponse().status==200"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 8s
+
+  llama:
+    profiles: [llm, voll]
+    image: ghcr.io/ggml-org/llama.cpp@sha256:eed582b577bdc5139b76059b1a10679c88898b714920d308740881e72c28b85d
+    platform: linux/amd64
+    restart: "on-failure:3"
+    init: true
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      LD_LIBRARY_PATH: /app:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64
+    volumes:
+      - type: bind
+        source: ./models/Qwen3-8B-Q4_K_M.gguf
+        target: /models/dialog.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["--model", "/models/dialog.gguf", "--alias", "qwen3-8b",
+              "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "8192",
+              "--parallel", "1", "--n-gpu-layers", "99", "--jinja",
+              "--reasoning", "off", "--log-disable"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_ID:-0}"]
+              capabilities: [gpu]
+
+  whisper:
+    profiles: [sprache, voll]
+    image: onerahmet/openai-whisper-asr-webservice@sha256:82fdb9e357ca65ebe7735849feb63b0082045d19d4282a3244f6f686597fb37f
+    platform: linux/amd64
+    ports: ["127.0.0.1:9000:9000"]
+    restart: "on-failure:3"
+    environment:
+      ASR_ENGINE: faster_whisper
+      ASR_MODEL: small
+      ASR_DEVICE: cpu
+      ASR_QUANTIZATION: int8
+      ASR_MODEL_PATH: /cache/whisper
+      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-0}"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - whisper_cache:/cache/whisper
+
+  kokoro:
+    profiles: [sprache, voll]
+    image: thorstenvoice/kokoro-tts@sha256:5c26577a2405c21652d562a9dbc7339cae26c53ca06754a290c3acbd3523e8a5
+    platform: linux/amd64
+    ports: ["127.0.0.1:8000:8000"]
+    restart: "on-failure:3"
+    environment:
+      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-0}"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - kokoro_cache:/data/hf-cache
+volumes:
+  whisper_cache:
+  kokoro_cache:

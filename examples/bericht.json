@@ -1,0 +1,15 @@
+{
+  "schema": "besuchsbericht/1",
+  "fields": {
+    "kunde": "Nordlicht GmbH",
+    "besuchsdatum": "10.12.2026",
+    "ansprechpartner": "Frau Sommer",
+    "anlass": "Wartungsvertrag",
+    "ergebnis": "Der Kunde wünscht zwei Varianten.",
+    "naechste_schritte": "Ich sende bis zum 15.12.2026 ein Angebot.",
+    "ort": "Bremen",
+    "themen": "",
+    "verantwortlich": "Ich",
+    "frist": "15.12.2026"
+  }
+}

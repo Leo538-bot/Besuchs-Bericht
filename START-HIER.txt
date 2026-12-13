@@ -1,0 +1,18 @@
+BESUCHSBERICHT 0.2.0 – DOCKER (Linux x64)
+
+ZIP entpacken, im Ordner besuchsbericht Terminal öffnen. Genau eine Variante wählen:
+
+Alle KI-Dienste schon vorhanden:   cp -n .env.example .env
+                                   .env bearbeiten: Modell-ID und Adressen prüfen
+                                   bash start.sh app
+
+Whisper und Kokoro vorhanden:      bash start.sh llm
+Keine KI-Dienste vorhanden:        bash start.sh voll
+
+llm und voll laden einmalig das Qwen3-8B-Modell und brauchen NVIDIA Container Toolkit.
+Keine schon laufenden KI-Dienste doppelt starten. Details und Voraussetzungen: README.md.
+
+Auf dem Docker-Host: http://127.0.0.1:8765/
+Am Arbeitsplatz: SSH-Tunnel wie in README.md, danach dieselbe Adresse.
+Farbschema oben: System, Hell, Dunkel. Für Audio "Vorlesen" einschalten.
+JSON-Export nach Prüfung. Word-Anbindung: AGENTS.md.

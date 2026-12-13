@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+config.local.*
+runtime/
+*.docx
+*.dotx
+berichte/
+.env
+models/
+*.gguf
+*.part
