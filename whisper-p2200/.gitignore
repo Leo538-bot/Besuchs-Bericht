@@ -1,0 +1,6 @@
+.env
+.env.*
+*.bin
+*.part
+*.wav
+*.webm
