@@ -1,0 +1,76 @@
+# Whisper fuer Quadro P2200 (Pascal sm_61). Eigener Ordner, Docker Compose >= 2.17 + BuildKit.
+# .env: P2200_UUID=GPU-... (aus nvidia-smi -L); WHISPER_IP=private Server-IP; WHISPER_PORT=9001
+# Fuer die bisherige App: WHISPER_PORT=9000 erst nach Stoppen des bisherigen STT-Dienstes.
+# Kein API-Key, kein TLS. Ausschliesslich in einem vertrauenswuerdigen Netz verwenden.
+name: whisper-p2200
+services:
+  whisper:
+    image: local/whisper-p2200:1.9.6
+    pull_policy: never
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM nvidia/cuda:12.6.3-devel-ubuntu22.04@sha256:d49bb8a4ff97fb5fe477947a3f02aa8c0a53eae77e11f00ec28618a0bcaa2ad1 AS build
+        RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cmake ca-certificates curl
+        WORKDIR /src
+        RUN curl -fsSL --retry 3 https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.9.6 -o src.tgz && echo "7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445  src.tgz" | sha256sum -c - && tar xzf src.tgz --strip-components=1
+        # Accept the report app's audio_file and the original file field. Disable remote model changes.
+        RUN sed -i 's/if (!req.has_file("file"))/if (!req.has_file("file") \&\& !req.has_file("audio_file"))/; s/auto audio_file = req.get_file_value("file");/auto audio_file = req.get_file_value(req.has_file("audio_file") ? "audio_file" : "file");/; /svr->Post(sparams.request_path + "\/load"/,/^    });/d; s/ffmpeg -i /ffmpeg -nostdin -protocol_whitelist file -i /' examples/server/server.cpp
+        # Never silently fall back to CPU if no GPU backend can be initialized.
+        RUN sed -i '1i#include <cstdlib>' src/whisper.cpp && sed -i '/ggml_backend_t backend_gpu = whisper_backend_init_gpu(params);/a\    if (!backend_gpu) { WHISPER_LOG_ERROR("CUDA initialization failed"); std::abort(); }' src/whisper.cpp && grep -q 'CUDA initialization failed' src/whisper.cpp
+        RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_BMI2=OFF -DGGML_F16C=OFF -DGGML_CUDA=ON -DGGML_CUDA_NO_VMM=ON -DGGML_CUDA_NCCL=OFF -DCMAKE_CUDA_ARCHITECTURES=61 -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=ON && cmake --build build --target whisper-server -j2 && strip build/bin/whisper-server
+        FROM nvidia/cuda:12.6.3-runtime-ubuntu22.04@sha256:63a18dd805367dacfb077aeced8384ab2fb569598ec5f5f5220c3f90a5c23650
+        RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg curl ca-certificates libgomp1 && rm -rf /var/lib/apt/lists/* && mkdir -p /models && chown 10001:10001 /models
+        COPY --from=build /src/build/bin/whisper-server /usr/local/bin/whisper-server
+        WORKDIR /tmp
+        USER 10001:10001
+    init: true
+    restart: "on-failure:3"
+    ports:
+      - "${WHISPER_IP:-127.0.0.1}:${WHISPER_PORT:-9001}:9000"
+    volumes:
+      - models:/models
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${P2200_UUID:?P2200_UUID in .env setzen - siehe nvidia-smi -L}"]
+              capabilities: [gpu]
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      NVIDIA_VISIBLE_DEVICES: "${P2200_UUID:?P2200_UUID fehlt}"
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        gpu=$$(nvidia-smi --query-gpu=name --format=csv,noheader)
+        echo "GPU: $$gpu"
+        if ! [[ "$$gpu" =~ ^(NVIDIA[[:space:]])?Quadro[[:space:]]P2200$$ ]]; then
+          echo "Genau eine Quadro P2200 erforderlich. UUID pruefen." >&2
+          exit 1
+        fi
+        cd /models
+        file=ggml-large-v3-turbo-q8_0.bin
+        sha=317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1
+        if [ ! -f "$$file" ]; then
+          echo "Lade Whisper Large-v3-Turbo Q8 (874 MB) ..."
+          curl -fsSL --retry 4 --connect-timeout 30 -o "$$file.part" "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/$$file"
+          echo "$$sha  $$file.part" | sha256sum -c -
+          mv "$$file.part" "$$file"
+        fi
+        echo "$$sha  $$file" | sha256sum -c -
+        cd /tmp
+        exec whisper-server -m "/models/$$file" --host 0.0.0.0 --port 9000 --inference-path /asr --convert --tmp-dir /tmp --language de --no-flash-attn -t 4
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:9000/health"]
+      start_period: 10m
+      interval: 30s
+      timeout: 8s
+      retries: 5
+volumes:
+  models:
+    name: whisper-p2200-models
